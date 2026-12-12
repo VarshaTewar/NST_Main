@@ -1,3 +1,4 @@
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AdaIN Style Transfer</title>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -6,10 +7,10 @@
 <style>
     body {
         font-family: 'Inter', sans-serif;
-        background-color: #0f172a;
-        color: #e2e8f0;
-        background-image: 
-            linear-gradient(rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.95)),
+        background-color: #f8fafc;
+        color: #1e293b;
+        background-image:
+            linear-gradient(rgba(248, 250, 252, 0.93), rgba(248, 250, 252, 0.96)),
             url('https://images.unsplash.com/photo-1620641788421-7a1c342ea42e?q=80&w=1974&auto=format&fit=crop');
         background-size: cover;
         background-attachment: fixed;
@@ -25,34 +26,33 @@
         font-family: 'Orbitron', sans-serif;
         font-weight: 700;
         font-size: 3.5rem;
-        background: linear-gradient(to right, #818cf8, #c084fc, #f472b6);
+        background: linear-gradient(to right, #6366f1, #a855f7, #ec4899);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
-        text-shadow: 0 0 30px rgba(192, 132, 252, 0.3);
         margin-bottom: 1rem;
     }
     .header-section .lead {
         font-size: 1.25rem;
-        color: #94a3b8;
+        color: #64748b;
         max-width: 600px;
         margin: 0 auto;
     }
     .card {
-        background: rgba(30, 41, 59, 0.6);
+        background: rgba(255, 255, 255, 0.85);
         backdrop-filter: blur(12px);
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(15, 23, 42, 0.08);
         border-radius: 20px;
-        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        box-shadow: 0 20px 40px -15px rgba(99, 102, 241, 0.18);
         transition: transform 0.3s ease, box-shadow 0.3s ease;
     }
     .card:hover {
-        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-        border-color: rgba(129, 140, 248, 0.3);
+        box-shadow: 0 25px 50px -15px rgba(99, 102, 241, 0.28);
+        border-color: rgba(99, 102, 241, 0.3);
     }
     .card-header {
-        background: rgba(255, 255, 255, 0.05);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        color: #f8fafc;
+        background: rgba(99, 102, 241, 0.06);
+        border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+        color: #1e293b;
         font-family: 'Orbitron', sans-serif;
         letter-spacing: 1px;
         text-transform: uppercase;
@@ -62,8 +62,8 @@
         width: 100%;
         height: 300px;
         object-fit: contain;
-        background-color: #0f172a;
-        border: 2px dashed #334155;
+        background-color: #f1f5f9;
+        border: 2px dashed #cbd5e1;
         border-radius: 10px;
         display: flex;
         align-items: center;
@@ -71,11 +71,34 @@
         color: #64748b;
         font-size: 1.2rem;
         overflow: hidden;
+        cursor: pointer;
+        transition: border-color 0.2s, background-color 0.2s;
+    }
+    .preview-image:hover,
+    .preview-image.dragover {
+        border-color: #6366f1;
+        background-color: #eef2ff;
     }
     .preview-image img {
         width: 100%;
         height: 100%;
         object-fit: contain;
+    }
+    .drop-hint {
+        text-align: center;
+        padding: 1rem;
+    }
+    .drop-hint i {
+        display: block;
+        font-size: 2rem;
+        color: #6366f1;
+        margin-bottom: 0.5rem;
+    }
+    .drop-hint small {
+        display: block;
+        font-size: 0.85rem;
+        color: #94a3b8;
+        margin-top: 0.25rem;
     }
     .btn-primary {
         background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
@@ -97,9 +120,9 @@
         animation: glowing 2s infinite;
     }
     @keyframes glowing {
-        0% { box-shadow: 0 0 5px #a855f7; }
-        50% { box-shadow: 0 0 20px #a855f7, 0 0 10px #6366f1; }
-        100% { box-shadow: 0 0 5px #a855f7; }
+        0% { box-shadow: 0 0 5px rgba(168, 85, 247, 0.6); }
+        50% { box-shadow: 0 0 20px rgba(168, 85, 247, 0.6), 0 0 10px rgba(99, 102, 241, 0.6); }
+        100% { box-shadow: 0 0 5px rgba(168, 85, 247, 0.6); }
     }
     /* Custom Range Slider */
     .range-wrap {
@@ -108,26 +131,26 @@
         width: 100%;
         max-width: 90%;
     }
-    
+
     #alphaRange {
         -webkit-appearance: none;
         width: 100%;
         height: 12px;
-        background: rgba(30, 41, 59, 0.8);
+        background: #e2e8f0;
         border-radius: 15px;
         outline: none;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.08);
         transition: background 0.1s;
     }
-    
+
     #alphaRange::-webkit-slider-runnable-track {
         width: 100%;
         height: 100%;
         cursor: pointer;
         background: transparent;
     }
-    
+
     #alphaRange::-webkit-slider-thumb {
         -webkit-appearance: none;
         height: 24px;
@@ -136,13 +159,13 @@
         background: #fff;
         cursor: pointer;
         margin-top: -6px;
-        box-shadow: 0 0 10px #c084fc, 0 0 20px #818cf8;
-        border: 3px solid #1e293b;
+        box-shadow: 0 2px 8px rgba(168, 85, 247, 0.5);
+        border: 3px solid #a855f7;
         transition: transform 0.2s, box-shadow 0.2s;
     }
-    
+
     #alphaRange::-webkit-slider-thumb:hover {
-        box-shadow: 0 0 15px #c084fc, 0 0 30px #818cf8;
+        box-shadow: 0 2px 14px rgba(168, 85, 247, 0.7);
     }
 
     .range-value {
@@ -175,19 +198,19 @@
         opacity: 1;
     }
     .form-control {
-        background-color: #1e293b;
-        border: 1px solid #334155;
-        color: #f8fafc;
+        background-color: #ffffff;
+        border: 1px solid #cbd5e1;
+        color: #1e293b;
     }
     .form-control:focus {
-        background-color: #1e293b;
-        border-color: #818cf8;
-        color: #f8fafc;
-        box-shadow: 0 0 0 0.25rem rgba(129, 140, 248, 0.25);
+        background-color: #ffffff;
+        border-color: #6366f1;
+        color: #1e293b;
+        box-shadow: 0 0 0 0.25rem rgba(99, 102, 241, 0.2);
     }
     .form-control::file-selector-button {
-        background-color: #334155;
-        color: #f8fafc;
+        background-color: #e2e8f0;
+        color: #1e293b;
         border: none;
         padding: 0.375rem 0.75rem;
         margin-right: 0.75rem;
@@ -195,22 +218,22 @@
         transition: background-color 0.2s;
     }
     .form-control::file-selector-button:hover {
-        background-color: #475569;
+        background-color: #cbd5e1;
     }
-    
+
     /* Custom Scrollbar */
     ::-webkit-scrollbar {
         width: 10px;
     }
     ::-webkit-scrollbar-track {
-        background: #0f172a; 
+        background: #f1f5f9;
     }
     ::-webkit-scrollbar-thumb {
-        background: #334155; 
+        background: #cbd5e1;
         border-radius: 5px;
     }
     ::-webkit-scrollbar-thumb:hover {
-        background: #818cf8; 
+        background: #6366f1;
     }
 
     /* Ambient Orbs */
@@ -219,32 +242,18 @@
         border-radius: 50%;
         filter: blur(100px);
         z-index: 0;
-        opacity: 0.4;
+        opacity: 0.35;
         animation: floatOrb 15s infinite ease-in-out alternate;
         pointer-events: none;
     }
-    .orb-1 { top: -10%; left: -10%; width: 600px; height: 600px; background: radial-gradient(circle, #4f46e5, transparent 70%); }
-    .orb-2 { bottom: -10%; right: -10%; width: 500px; height: 500px; background: radial-gradient(circle, #c084fc, transparent 70%); animation-delay: -5s; }
-    .orb-3 { top: 40%; left: 40%; width: 300px; height: 300px; background: radial-gradient(circle, #f472b6, transparent 70%); animation-delay: -10s; opacity: 0.2; }
+    .orb-1 { top: -10%; left: -10%; width: 600px; height: 600px; background: radial-gradient(circle, #a5b4fc, transparent 70%); }
+    .orb-2 { bottom: -10%; right: -10%; width: 500px; height: 500px; background: radial-gradient(circle, #e9d5ff, transparent 70%); animation-delay: -5s; }
+    .orb-3 { top: 40%; left: 40%; width: 300px; height: 300px; background: radial-gradient(circle, #fbcfe8, transparent 70%); animation-delay: -10s; opacity: 0.25; }
 
     @keyframes floatOrb {
         0% { transform: translate(0, 0) scale(1); }
         100% { transform: translate(50px, 50px) scale(1.1); }
     }
-
-    /* Scanline Effect */
-    .scanlines {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.2));
-        background-size: 100% 4px;
-        z-index: 9998;
-        pointer-events: none;
-        opacity: 0.6;
-    }    
 
     /* Background Canvas */
     #neuralCanvas {
@@ -259,7 +268,7 @@
     .header-section, .container, .footer-section {
         position: relative;
         z-index: 1;
-    }    
+    }
 
     /* Animations */
     .fade-in-up {
@@ -267,7 +276,7 @@
         opacity: 0;
         transform: translateY(30px);
     }
-    
+
     @keyframes fadeInUp {
         to {
             opacity: 1;
@@ -282,7 +291,7 @@
         left: 0;
         width: 100%;
         height: 100%;
-        background: rgba(15, 23, 42, 0.9);
+        background: rgba(248, 250, 252, 0.92);
         backdrop-filter: blur(5px);
         z-index: 9999;
         display: flex;
@@ -301,11 +310,11 @@
         width: 80px;
         height: 80px;
         border: 4px solid transparent;
-        border-top: 4px solid #818cf8;
-        border-right: 4px solid #c084fc;
+        border-top: 4px solid #6366f1;
+        border-right: 4px solid #a855f7;
         border-radius: 50%;
         animation: spin 1s linear infinite;
-        box-shadow: 0 0 15px rgba(129, 140, 248, 0.5);
+        box-shadow: 0 0 15px rgba(99, 102, 241, 0.3);
     }
     @keyframes spin {
         0% { transform: rotate(0deg); }
@@ -314,27 +323,27 @@
 
     /* Navbar Styles */
     .navbar {
-        background: rgba(15, 23, 42, 0.8);
+        background: rgba(255, 255, 255, 0.85);
         backdrop-filter: blur(10px);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        border-bottom: 1px solid rgba(15, 23, 42, 0.08);
     }
     .navbar-brand {
         font-family: 'Orbitron', sans-serif;
         font-weight: 700;
         font-size: 1.5rem;
-        background: linear-gradient(to right, #818cf8, #c084fc);
+        background: linear-gradient(to right, #6366f1, #a855f7);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
     }
     .nav-link {
-        color: #e2e8f0 !important;
+        color: #334155 !important;
         font-weight: 500;
         margin-left: 1rem;
         transition: color 0.3s;
         position: relative;
     }
     .nav-link:hover {
-        color: #818cf8 !important;
+        color: #6366f1 !important;
     }
     .nav-link::after {
         content: '';
@@ -343,7 +352,7 @@
         height: 2px;
         bottom: 0;
         left: 0;
-        background-color: #818cf8;
+        background-color: #6366f1;
         transition: width 0.3s;
     }
     .nav-link:hover::after {
@@ -352,27 +361,27 @@
 
     /* Footer Styles */
     .footer-section {
-        background: rgba(15, 23, 42, 0.95);
-        border-top: 1px solid rgba(255, 255, 255, 0.05);
+        background: rgba(255, 255, 255, 0.95);
+        border-top: 1px solid rgba(15, 23, 42, 0.08);
         padding: 4rem 0 2rem;
         margin-top: 5rem;
-        color: #94a3b8;
+        color: #64748b;
     }
     .footer-section h5 {
-        color: #f8fafc;
+        color: #1e293b;
         font-family: 'Orbitron', sans-serif;
         margin-bottom: 1.5rem;
         font-size: 1.1rem;
     }
     .footer-link {
-        color: #94a3b8;
+        color: #64748b;
         text-decoration: none;
         transition: color 0.3s;
         display: block;
         margin-bottom: 0.8rem;
     }
     .footer-link:hover {
-        color: #818cf8;
+        color: #6366f1;
     }
     .social-icon {
         width: 40px;
@@ -380,15 +389,15 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        background: rgba(255,255,255,0.05);
+        background: rgba(15, 23, 42, 0.05);
         border-radius: 50%;
-        color: #f8fafc;
+        color: #334155;
         margin-right: 10px;
         transition: all 0.3s;
         text-decoration: none;
     }
     .social-icon:hover {
-        background: #818cf8;
+        background: #6366f1;
         color: white;
     }
     .examples-section {
@@ -399,24 +408,16 @@
         height: 220px;
         object-fit: contain;
         border-radius: 10px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: rgba(15, 23, 42, 0.8);
+        border: 1px solid rgba(15, 23, 42, 0.1);
+        background: #f1f5f9;
     }
     .examples-section .example-role {
         font-size: 0.82rem;
         font-weight: 700;
         letter-spacing: 0.08em;
-        color: #cbd5e1;
+        color: #475569;
         margin-bottom: 0.45rem;
         text-transform: uppercase;
-    }
-    .examples-section .tree-connector {
-        color: #a5b4fc;
-        font-size: 1.15rem;
-        font-weight: 600;
-        text-align: center;
-        letter-spacing: 0.04em;
-        margin: 0.2rem 0 0.4rem;
     }
     .examples-section .example-flow {
         display: flex;
@@ -424,8 +425,8 @@
         gap: 1.5rem;
         padding: 1.25rem;
         border-radius: 18px;
-        background: rgba(15, 23, 42, 0.45);
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(241, 245, 249, 0.7);
+        border: 1px solid rgba(15, 23, 42, 0.08);
     }
     .examples-section .example-inputs {
         flex: 1;
@@ -436,7 +437,7 @@
         flex: 1;
     }
     .examples-section .example-arrow {
-        color: #a5b4fc;
+        color: #6366f1;
         font-size: 1.75rem;
         font-weight: 700;
         line-height: 1;
@@ -453,34 +454,33 @@
         margin-top: 4rem;
     }
     .faq-section .accordion-item {
-        background: rgba(30, 41, 59, 0.6);
-        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.85);
+        border: 1px solid rgba(15, 23, 42, 0.08);
         margin-bottom: 0.75rem;
         border-radius: 12px;
         overflow: hidden;
     }
     .faq-section .accordion-button {
-        background: rgba(15, 23, 42, 0.75);
-        color: #e2e8f0;
+        background: #ffffff;
+        color: #1e293b;
         font-weight: 600;
     }
     .faq-section .accordion-button:not(.collapsed) {
-        background: rgba(129, 140, 248, 0.2);
-        color: #f8fafc;
+        background: rgba(99, 102, 241, 0.1);
+        color: #4338ca;
         box-shadow: none;
     }
     .faq-section .accordion-button:focus {
-        box-shadow: 0 0 0 0.2rem rgba(129, 140, 248, 0.2);
+        box-shadow: 0 0 0 0.2rem rgba(99, 102, 241, 0.2);
     }
     .faq-section .accordion-body {
-        color: #94a3b8;
+        color: #64748b;
     }
 </style>
 </head>
 <body>
 
 <canvas id="neuralCanvas"></canvas>
-<div class="scanlines"></div>
 <div class="orb orb-1"></div>
 <div class="orb orb-2"></div>
 <div class="orb orb-3"></div>
@@ -488,7 +488,7 @@
 <nav class="navbar navbar-expand-lg fixed-top">
     <div class="container">
         <a class="navbar-brand" href="#"><i class="fas fa-brain me-2"></i>NeuralArt</a>
-        <button class="navbar-toggler navbar-dark" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="navbarNav">
@@ -499,7 +499,7 @@
                 <li class="nav-item"><a class="nav-link" href="#">Pricing</a></li>
                 <li class="nav-item"><a class="nav-link" href="#">Contact</a></li>
             </ul>
-            <a href="#" class="btn btn-sm btn-outline-light ms-3 rounded-pill px-4">Sign In</a>
+            <a href="#" class="btn btn-sm btn-outline-dark ms-3 rounded-pill px-4">Sign In</a>
         </div>
     </div>
 </nav>
@@ -507,25 +507,29 @@
 <div class="header-section">
     <div class="container">
         <h1 class="display-4 fw-bold">STYLEFORGE AI</h1>
-        <p class="lead" style="border-right: 2px solid rgba(255,255,255,0.75); white-space: nowrap; overflow: hidden; width: 0; animation: typing 3.5s steps(40, end) forwards, blink-caret .75s step-end infinite; margin: 0 auto; display: inline-block; text-align: left;">Redefine Reality with AI-Powered Artistry</p>
+        <p class="lead" style="border-right: 2px solid rgba(30,41,59,0.75); white-space: nowrap; overflow: hidden; width: 0; animation: typing 3.5s steps(40, end) forwards, blink-caret .75s step-end infinite; margin: 0 auto; display: inline-block; text-align: left;">Redefine Reality with AI-Powered Artistry</p>
     </div>
 </div>
 
 <div class="container mb-5 fade-in-up">
     <form method="post" enctype="multipart/form-data" id="uploadForm">
         {{ form.hidden_tag() }}
-        
+
         <div class="row g-4">
             <!-- Content Image Section -->
             <div class="col-md-6">
                 <div class="card h-100">
                     <div class="card-header text-center py-3">Content Source</div>
                     <div class="card-body text-center">
-                        <div class="preview-image mb-3" id="contentPreview">
+                        <div class="preview-image mb-3" id="contentPreview" data-input="content">
                             {% if content_image %}
                                 <img src="{{ url_for('send_image', filename=content_image) }}" alt="Content Image">
                             {% else %}
-                                <span>Select Content Image</span>
+                                <div class="drop-hint">
+                                    <i class="fas fa-cloud-arrow-up"></i>
+                                    Drag &amp; drop content image
+                                    <small>or click to browse</small>
+                                </div>
                             {% endif %}
                         </div>
                         {{ form.content(class="form-control", onchange="previewFile(this, 'contentPreview')") }}
@@ -538,11 +542,15 @@
                 <div class="card h-100">
                     <div class="card-header text-center py-3">Style Reference</div>
                     <div class="card-body text-center">
-                        <div class="preview-image mb-3" id="stylePreview">
+                        <div class="preview-image mb-3" id="stylePreview" data-input="style">
                             {% if style_image %}
                                 <img src="{{ url_for('send_image', filename=style_image) }}" alt="Style Image">
                             {% else %}
-                                <span>Select Style Image</span>
+                                <div class="drop-hint">
+                                    <i class="fas fa-cloud-arrow-up"></i>
+                                    Drag &amp; drop style image
+                                    <small>or click to browse</small>
+                                </div>
                             {% endif %}
                         </div>
                         {{ form.style(class="form-control", onchange="previewFile(this, 'stylePreview')") }}
@@ -577,15 +585,15 @@
                     <img src="{{ url_for('send_image', filename=result_image) }}" class="img-fluid w-100" alt="Stylized Image" style="border-radius: 0 0 20px 20px;">
                 </div>
                 <div class="card-footer text-center" style="background: transparent; border-top: none; padding-bottom: 20px;">
-                    <a href="{{ url_for('send_image', filename=result_image) }}" download class="btn btn-outline-light mt-2">Download Result</a>
+                    <a href="{{ url_for('send_image', filename=result_image) }}" download class="btn btn-outline-dark mt-2">Download Result</a>
                 </div>
             </div>
         </div>
     </div>
     {% endif %}
 
-    {% if error %}
-        <div class="alert alert-danger mt-4 text-center" role="alert" style="background: rgba(220, 38, 38, 0.2); border-color: #dc2626; color: #fecaca;">
+    {% if error and request.method == 'POST' %}
+        <div class="alert alert-danger mt-4 text-center" role="alert" style="background: rgba(220, 38, 38, 0.08); border-color: #dc2626; color: #991b1b;">
             <strong>Error:</strong> {{ error }}
         </div>
     {% endif %}
@@ -742,7 +750,7 @@
                 <p class="small text-muted">Subscribe to our newsletter for the latest updates.</p>
             </div>
         </div>
-        <hr class="my-4" style="border-color: rgba(255,255,255,0.1);">
+        <hr class="my-4" style="border-color: rgba(15,23,42,0.1);">
         <div class="text-center text-muted small">
             &copy; 2025 NeuralArt Inc. All rights reserved. | Privacy Policy | Terms of Service
         </div>
@@ -752,7 +760,7 @@
 <!-- Loading Overlay -->
 <div class="loader-overlay" id="loader">
     <div class="cyber-spinner mb-4"></div>
-    <h3 class="text-white" style="font-family: 'Orbitron', sans-serif; letter-spacing: 2px;">PROCESSING</h3>
+    <h3 style="font-family: 'Orbitron', sans-serif; letter-spacing: 2px; color: #1e293b;">PROCESSING</h3>
     <p class="text-muted">Neural Network is dreaming...</p>
 </div>
 
@@ -764,7 +772,7 @@
     }
     @keyframes blink-caret {
         from, to { border-color: transparent }
-        50% { border-color: rgba(255,255,255,0.75); }
+        50% { border-color: rgba(30,41,59,0.75); }
     }
 </style>
 
@@ -785,7 +793,45 @@
         }
     }
 
-    // Restore previews if page reloads with data (optional enhancement)
+    // Drag & drop + click-to-browse on the preview boxes
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.preview-image').forEach(function (zone) {
+            const input = document.getElementById('id_' + zone.dataset.input) ||
+                          document.querySelector('input[name="' + zone.dataset.input + '"]');
+            if (!input) return;
+
+            zone.addEventListener('click', function () { input.click(); });
+
+            ['dragenter', 'dragover'].forEach(function (ev) {
+                zone.addEventListener(ev, function (e) {
+                    e.preventDefault();
+                    zone.classList.add('dragover');
+                });
+            });
+            ['dragleave', 'drop'].forEach(function (ev) {
+                zone.addEventListener(ev, function (e) {
+                    e.preventDefault();
+                    zone.classList.remove('dragover');
+                });
+            });
+            zone.addEventListener('drop', function (e) {
+                const files = e.dataTransfer.files;
+                if (files && files.length) {
+                    input.files = files;
+                    previewFile(input, zone.id);
+                }
+            });
+        });
+
+        // Show loader on submit
+        const form = document.getElementById('uploadForm');
+        const loader = document.getElementById('loader');
+        if (form) {
+            form.addEventListener('submit', function () { loader.classList.add('active'); });
+        }
+        window.addEventListener('pageshow', function () { loader.classList.remove('active'); });
+    });
+
     window.onload = function() {
         if(document.getElementById('resultSection')) {
             document.getElementById('resultSection').scrollIntoView({behavior: "smooth"});
@@ -839,7 +885,7 @@
                 this.hue = (this.hue + 0.2) % 360;
             }
             draw() {
-                ctx.fillStyle = `hsla(${this.hue}, 70%, 60%, 0.3)`;
+                ctx.fillStyle = `hsla(${this.hue}, 70%, 55%, 0.35)`;
                 ctx.beginPath();
                 ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
                 ctx.fill();
@@ -861,7 +907,7 @@
                     const p2 = particles[j];
                     const d = Math.hypot(p.x - p2.x, p.y - p2.y);
                     if (d < 100) {
-                        ctx.strokeStyle = `hsla(${p.hue}, 70%, 60%, ${0.15 * (1 - d/100)})`;
+                        ctx.strokeStyle = `hsla(${p.hue}, 70%, 55%, ${0.2 * (1 - d/100)})`;
                         ctx.lineWidth = 1;
                         ctx.beginPath();
                         ctx.moveTo(p.x, p.y);
@@ -877,7 +923,7 @@
         window.addEventListener('mousemove', (event) => {
             mouse.x = event.clientX;
             mouse.y = event.clientY;
-        });        
+        });
         resize();
         initParticles();
         animate();
@@ -890,15 +936,15 @@
             const min = range.min || 0;
             const max = range.max || 1;
             const percentage = ((val - min) * 100) / (max - min);
-            
+
             rangeValue.textContent = val;
             // Adjust position of the bubble to follow the thumb
             const thumbWidth = 24;
             const offset = thumbWidth/2 - (percentage * thumbWidth / 100);
             rangeValue.style.left = `calc(${percentage}% + ${offset}px)`;
-            
+
             // Update gradient background
-            range.style.background = `linear-gradient(to right, #818cf8 0%, #c084fc ${percentage}%, rgba(30, 41, 59, 0.8) ${percentage}%, rgba(30, 41, 59, 0.8) 100%)`;
+            range.style.background = `linear-gradient(to right, #6366f1 0%, #a855f7 ${percentage}%, #e2e8f0 ${percentage}%, #e2e8f0 100%)`;
         }
 
         if(range) {
@@ -911,4 +957,3 @@
 </script>
 </body>
 </html>
- 
