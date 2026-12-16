@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StyleForge: turn a photo into a painting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --wall: #EEF0F4;
+    --paper: #FFFFFF;
+    --ink: #15171C;
+    --muted: #5B6270;
+    --line: #D3D8E0;
+    --accent: #2F3DDB;
+    --soft: #E3E6FB;
+    --danger: #A8261E;
+    --serif: 'Fraunces', Georgia, 'Times New Roman', serif;
+    --sans: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    --r: 6px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--wall);
+    color: var(--ink);
+    font: 400 1rem/1.55 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  img { max-width: 100%; }
+  a { color: var(--accent); }
+  h1, h2 { font-family: var(--serif); font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+  h1 { font-size: clamp(2.4rem, 5.4vw, 3.9rem); line-height: 1.04; }
+  h2 { font-size: 1.55rem; line-height: 1.2; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap; border: 0; padding: 0; margin: -1px;
+  }
+
+  /* top bar */
+  .bar { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font: 600 1.35rem var(--serif); color: var(--ink); text-decoration: none; }
+  .mark { width: 22px; height: 22px; border-radius: 4px; background: linear-gradient(90deg, var(--ink) 50%, var(--accent) 50%); }
+  .bar nav { display: flex; gap: 22px; }
+  .bar nav a { color: var(--muted); text-decoration: none; font-weight: 500; font-size: .95rem; }
+  .bar nav a:hover { color: var(--ink); }
+
+  /* hero */
+  .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; padding: 28px 0 64px; }
+  .hero.solo { grid-template-columns: 1fr; }
+  .lead { color: var(--muted); font-size: 1.15rem; max-width: 36ch; margin: 18px 0 0; }
+  .demo-note { color: var(--muted); font-size: .875rem; margin: 10px 0 0; }
+
+  /* before / after slider (used in hero and in the result) */
+  .compare {
+    position: relative; overflow: hidden; border-radius: var(--r);
+    border: 1px solid var(--line); background: #D9DCE3; user-select: none; -webkit-user-select: none;
+  }
+  .compare img { display: block; width: 100%; height: auto; }
+  .compare .cmp-over {
+    position: absolute; inset: 0; height: 100%; object-fit: cover;
+    clip-path: inset(0 calc(100% - var(--pos, 50%)) 0 0);
+  }
+  .cmp-line {
+    position: absolute; top: 0; bottom: 0; left: var(--pos, 50%); width: 2px; margin-left: -1px;
+    background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.18); pointer-events: none;
+  }
+  .cmp-knob {
+    position: absolute; top: 50%; left: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px;
+    border-radius: 50%; background: #fff; box-shadow: 0 1px 8px rgba(0,0,0,.35);
+  }
+  .cmp-knob::before, .cmp-knob::after {
+    content: ""; position: absolute; top: 50%; margin-top: -5px; border: 5px solid transparent;
+  }
+  .cmp-knob::before { left: 7px; border-right: 7px solid var(--ink); }
+  .cmp-knob::after { right: 7px; border-left: 7px solid var(--ink); }
+  .cmp-range {
+    position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0;
+    cursor: ew-resize; -webkit-appearance: none; appearance: none; background: transparent;
+  }
+  .compare:focus-within { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .chip {
+    position: absolute; top: 10px; padding: 3px 10px; border-radius: 99px; font-size: .8rem; font-weight: 600;
+    background: rgba(255,255,255,.92); color: var(--ink); pointer-events: none;
+  }
+  .chip.l { left: 10px; } .chip.r { right: 10px; }
+
+  /* studio */
+  .studio { background: var(--paper); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 56px 0 64px; }
+  .studio-head { margin-bottom: 30px; }
+  .studio-head p { color: var(--muted); margin: 8px 0 0; max-width: 56ch; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .step-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .step-head h3 { margin: 0; font: 600 1.05rem var(--sans); }
+  .num {
+    flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: #fff;
+    display: grid; place-items: center; font: 600 .9rem var(--sans);
+  }
+  .frame {
+    position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; cursor: pointer;
+    background: var(--wall); border: 1.5px dashed #A7AEBC; border-radius: var(--r);
+    transition: border-color .15s, background-color .15s;
+  }
+  .frame:hover { border-color: var(--accent); }
+  .frame.dragover { border-color: var(--accent); background: var(--soft); }
+  .frame.has-image { border-style: solid; border-color: var(--line); background: #000; }
+  .frame.missing { border-color: var(--danger); }
+  .frame:focus-within { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .frame-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+  .has-image .frame-img { display: block; }
+  .frame-empty {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 4px; text-align: center; padding: 16px; color: var(--muted);
+  }
+  .frame-empty svg { width: 40px; height: 40px; margin-bottom: 6px; stroke: var(--muted); }
+  .frame-empty strong { color: var(--ink); font-weight: 600; }
+  .has-image .frame-empty { display: none; }
+  .frame-change {
+    position: absolute; right: 10px; bottom: 10px; display: none; padding: 4px 12px; border-radius: 99px;
+    background: rgba(255,255,255,.94); font-size: .85rem; font-weight: 600;
+  }
+  .has-image .frame-change { display: block; }
+
+  .controls { margin-top: 36px; display: grid; grid-template-columns: 1fr auto; gap: 28px 40px; align-items: end; }
+  .strength-row { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; }
+  .end { font-size: .9rem; color: var(--muted); }
+  .hint { margin: 10px 0 0; font-size: .9rem; color: var(--muted); max-width: 60ch; }
+  output.value {
+    display: inline-block; min-width: 3.2ch; text-align: center; padding: 1px 9px; margin-left: 10px;
+    border-radius: 99px; background: var(--soft); color: var(--accent); font: 600 .9rem var(--sans);
+  }
+  input[type=range].slider {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 99px; outline: none;
+    background: linear-gradient(to right, var(--accent) var(--fill, 80%), #C9CED8 var(--fill, 80%));
+  }
+  input[type=range].slider::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #fff;
+    border: 2px solid var(--accent); cursor: pointer;
+  }
+  input[type=range].slider::-moz-range-thumb {
+    width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid var(--accent); cursor: pointer;
+  }
+  input[type=range].slider:focus-visible { outline: 3px solid var(--accent); outline-offset: 6px; }
+
+  .go {
+    appearance: none; border: 0; border-radius: var(--r); background: var(--accent); color: #fff; cursor: pointer;
+    font: 600 1.05rem var(--sans); padding: 15px 34px; transition: background-color .15s, transform .1s;
+  }
+  .go:hover { background: #2230C4; }
+  .go:active { transform: translateY(1px); }
+  .go:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .form-msg { grid-column: 1 / -1; margin: 0; color: var(--danger); font-weight: 500; min-height: 1.4em; }
+
+  .notice {
+    margin-top: 28px; padding: 14px 18px; border-radius: var(--r); background: #FBECEA;
+    border: 1px solid #E8B9B4; color: #6E1913;
+  }
+  .notice p { margin: 4px 0 0; }
+
+  /* result */
+  .result { padding: 56px 0 8px; }
+  .result-grid { display: grid; grid-template-columns: minmax(0, 760px) 1fr; gap: 40px; align-items: start; margin-top: 20px; }
+  .result-side p { margin: 0 0 18px; color: var(--muted); max-width: 36ch; }
+  .result-side p strong { color: var(--ink); }
+  .result-actions { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; margin: 22px 0; }
+  .btn-line {
+    display: inline-block; padding: 11px 24px; border: 1.5px solid var(--ink); border-radius: var(--r);
+    color: var(--ink); font-weight: 600; text-decoration: none; white-space: nowrap;
+  }
+  .btn-line:hover { background: var(--ink); color: #fff; }
+
+  /* examples */
+  .section { padding: 64px 0 8px; }
+  .section > .wrap > p { color: var(--muted); margin: 8px 0 28px; max-width: 56ch; }
+  .ex-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .ex { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; }
+  .ex-imgs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .ex-imgs figure { margin: 0; }
+  .ex-imgs img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; }
+  .ex-imgs figcaption { font-size: .8rem; color: var(--muted); margin-top: 5px; }
+  .ex-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; }
+  .ex-foot span { font-weight: 500; }
+  .use {
+    appearance: none; background: none; border: 1.5px solid var(--accent); color: var(--accent); cursor: pointer;
+    border-radius: var(--r); padding: 8px 16px; font: 600 .92rem var(--sans); white-space: nowrap;
+  }
+  .use:hover { background: var(--accent); color: #fff; }
+
+  /* faq */
+  .faq { max-width: 720px; }
+  .faq details { border-top: 1px solid var(--line); padding: 16px 0; }
+  .faq details:last-child { border-bottom: 1px solid var(--line); }
+  .faq summary { cursor: pointer; font-weight: 600; }
+  .faq summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+  .faq p { margin: 10px 0 0; color: var(--muted); max-width: 62ch; }
+
+  footer { padding: 56px 0 44px; color: var(--muted); font-size: .9rem; }
+  footer p { margin: 0; max-width: 70ch; }
+
+  /* loading overlay */
+  .loading {
+    position: fixed; inset: 0; z-index: 50; display: none; place-items: center; padding: 24px;
+    background: rgba(21,23,28,.62);
+  }
+  .loading.on { display: grid; }
+  .loading-card { background: var(--paper); border-radius: var(--r); padding: 30px 34px; max-width: 420px; text-align: center; }
+  .ring {
+    width: 44px; height: 44px; margin: 0 auto 16px; border-radius: 50%;
+    border: 4px solid var(--soft); border-top-color: var(--accent); animation: spin 1s linear infinite;
+  }
+  .loading-card h2 { font-size: 1.35rem; }
+  .loading-card p { margin: 8px 0 0; color: var(--muted); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .ring { animation: none; border-top-color: var(--soft); }
+    .go, .frame { transition: none; }
+  }
+
+  @media (max-width: 860px) {
+    .hero, .pair, .ex-grid, .controls, .result-grid { grid-template-columns: 1fr; }
+    .hero { gap: 32px; }
+    .bar nav { gap: 16px; }
+    .controls .go { width: 100%; }
+  }
+  @media (max-width: 520px) { .bar nav a:first-child { display: none; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="bar">
+    <a class="brand" href="#"><span class="mark" aria-hidden="true"></span>StyleForge</a>
+    <nav aria-label="Page sections">
+      <a href="#studio">Create</a>
+      <a href="#examples">Examples</a>
+      <a href="#faq">Questions</a>
+    </nav>
+  </header>
+
+  <section class="hero" id="hero">
+    <div>
+      <h1>Turn a photo into a painting</h1>
+      <p class="lead">Choose a photo and a painting to borrow the style from. The model repaints your photo with that look.</p>
+    </div>
+    <div class="hero-demo" id="heroDemo">
+      <div class="compare" style="--pos: 50%">
+        <img class="cmp-base" src="{{ url_for('send_example', filename='golden_gate_la_muse.jpg') }}" alt="Golden Gate bridge repainted in the style of La Muse"
+             onerror="document.getElementById('hero').classList.add('solo'); document.getElementById('heroDemo').hidden = true;">
+        <img class="cmp-over" src="{{ url_for('send_example', filename='golden_gate.jpg') }}" alt="Original photo of the Golden Gate bridge">
+        <span class="chip l">Photo</span><span class="chip r">Painting</span>
+        <div class="cmp-line"><span class="cmp-knob"></span></div>
+        <input class="cmp-range" type="range" min="0" max="100" value="50" aria-label="Drag to compare the photo with the painting">
+      </div>
+      <p class="demo-note">Drag the divider to compare.</p>
+    </div>
+  </section>
+</div>
+
+<section class="studio" id="studio">
+  <div class="wrap">
+    <div class="studio-head">
+      <h2>Make your own</h2>
+      <p>JPG or PNG files work. Your images stay on this computer.</p>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" id="uploadForm" novalidate>
+      {{ form.hidden_tag() }}
+
+      <div class="pair">
+        <div>
+          <div class="step-head"><span class="num">1</span><h3>Choose your photo</h3></div>
+          <label class="frame{% if content_image %} has-image{% endif %}" id="photoFrame">
+            <img class="frame-img" alt="Preview of your photo"{% if content_image %} src="{{ url_for('send_image', filename=content_image) }}"{% endif %}>
+            <span class="frame-empty">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>
+              <strong>Drop a photo here</strong>
+              <span>or click to browse</span>
+            </span>
+            <span class="frame-change">Change photo</span>
+            {{ form.content(id="photoInput", accept="image/png,image/jpeg", class="visually-hidden") }}
+          </label>
+        </div>
+
+        <div>
+          <div class="step-head"><span class="num">2</span><h3>Choose a painting for the style</h3></div>
+          <label class="frame{% if style_image %} has-image{% endif %}" id="styleFrame">
+            <img class="frame-img" alt="Preview of the style image"{% if style_image %} src="{{ url_for('send_image', filename=style_image) }}"{% endif %}>
+            <span class="frame-empty">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 100 18c1.4 0 2-.9 2-1.8 0-1-.8-1.4-.8-2.3 0-.9.7-1.6 1.7-1.6H17a4 4 0 004-4c0-4.4-4-8.3-9-8.3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg>
+              <strong>Drop a painting here</strong>
+              <span>Brushstrokes and bold textures work best</span>
+            </span>
+            <span class="frame-change">Change style</span>
+            {{ form.style(id="styleInput", accept="image/png,image/jpeg", class="visually-hidden") }}
+          </label>
+        </div>
+      </div>
+
+      {% set alpha_value = form.alpha.data if (request.method == 'POST' and form.alpha.data is not none) else 0.8 %}
+      <div class="controls">
+        <div>
+          <div class="step-head">
+            <span class="num">3</span>
+            <h3 id="strengthLabel">Set the strength <output class="value" id="strengthOut" for="strength">{{ alpha_value }}</output></h3>
+          </div>
+          <div class="strength-row">
+            <span class="end">Mostly my photo</span>
+            {{ form.alpha(id="strength", class="slider", type="range", min="0", max="1", step="0.1", value=alpha_value, **{"aria-labelledby": "strengthLabel"}) }}
+            <span class="end">Fully painted</span>
+          </div>
+          <p class="hint">For faces, 0.7 to 0.8 keeps the eyes sharper. Buildings and landscapes look best at 1.0.</p>
+        </div>
+        {{ form.submit(class="go", id="goBtn", value="Create painting") }}
+        <p class="form-msg" id="formMsg" role="alert"></p>
+      </div>
+    </form>
+
+    {% if error and request.method == 'POST' %}
+    <div class="notice" role="alert">
+      <strong>The painting could not be created.</strong>
+      <p>{{ error }}. Check that both files are JPG or PNG, then try again.</p>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{% if result_image and content_image %}
+<section class="result" id="result">
+  <div class="wrap">
+    <h2>Your painting</h2>
+    <div class="result-grid">
+      <div class="compare" style="--pos: 50%">
+        <img class="cmp-base" src="{{ url_for('send_image', filename=result_image) }}?v={{ range(1000000) | random }}" alt="Your photo repainted in the chosen style">
+        <img class="cmp-over" src="{{ url_for('send_image', filename=content_image) }}" alt="Your original photo">
+        <span class="chip l">Photo</span><span class="chip r">Painting</span>
+        <div class="cmp-line"><span class="cmp-knob"></span></div>
+        <input class="cmp-range" type="range" min="0" max="100" value="50" aria-label="Drag to compare your photo with the painting">
+      </div>
+      <div class="result-side">
+        <p>Strength used: <strong>{{ alpha_value }}</strong>. Drag the divider to compare the painting with your photo.</p>
+        <div class="result-actions">
+          <a class="btn-line" href="{{ url_for('send_image', filename=result_image) }}" download>Save painting</a>
+          <a href="#studio">Try a different strength</a>
+        </div>
+        <p>If the eyes look soft, lower the strength to 0.7 and press Create painting again.</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section" id="examples">
+  <div class="wrap">
+    <h2>Try an example</h2>
+    <p>Load a ready-made photo and style into the form, then press Create painting.</p>
+    <div class="ex-grid">
+      <article class="ex">
+        <div class="ex-imgs">
+          <figure><img src="{{ url_for('send_example', filename='golden_gate.jpg') }}" alt="Golden Gate bridge photo"><figcaption>Photo</figcaption></figure>
+          <figure><img src="{{ url_for('send_example', filename='la_muse.jpg') }}" alt="La Muse painting"><figcaption>Style</figcaption></figure>
+          <figure><img src="{{ url_for('send_example', filename='golden_gate_la_muse.jpg') }}" alt="Golden Gate bridge in the style of La Muse"><figcaption>Result</figcaption></figure>
+        </div>
+        <div class="ex-foot">
+          <span>Bridge in the style of La Muse</span>
+          <button type="button" class="use"
+                  data-photo="{{ url_for('send_example', filename='golden_gate.jpg') }}" data-photo-name="golden_gate.jpg"
+                  data-style="{{ url_for('send_example', filename='la_muse.jpg') }}" data-style-name="la_muse.jpg">Use these images</button>
+        </div>
+      </article>
+      <article class="ex">
+        <div class="ex-imgs">
+          <figure><img src="{{ url_for('send_example', filename='chicago.jpg') }}" alt="Chicago skyline photo"><figcaption>Photo</figcaption></figure>
+          <figure><img src="{{ url_for('send_example', filename='mondrian.jpg') }}" alt="Mondrian painting"><figcaption>Style</figcaption></figure>
+          <figure><img src="{{ url_for('send_example', filename='chicago_mondrian.jpg') }}" alt="Chicago skyline in the style of Mondrian"><figcaption>Result</figcaption></figure>
+        </div>
+        <div class="ex-foot">
+          <span>City skyline in the style of Mondrian</span>
+          <button type="button" class="use"
+                  data-photo="{{ url_for('send_example', filename='chicago.jpg') }}" data-photo-name="chicago.jpg"
+                  data-style="{{ url_for('send_example', filename='mondrian.jpg') }}" data-style-name="mondrian.jpg">Use these images</button>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="faq">
+  <div class="wrap">
+    <h2>Questions</h2>
+    <div class="faq" style="margin-top: 22px;">
+      <details>
+        <summary>How does it work?</summary>
+        <p>A VGG-19 network reads your photo and the painting. An AdaIN layer then matches the average and spread of the photo's features to the painting's. A decoder turns those features back into a picture. This happens in one pass, so any new style works without retraining.</p>
+      </details>
+      <details>
+        <summary>What does the strength slider do?</summary>
+        <p>It blends between your original photo (0.0) and the fully painted result (1.0). Values in the middle keep more of your photo.</p>
+      </details>
+      <details>
+        <summary>Why do eyes or faces sometimes look soft?</summary>
+        <p>The decoder rebuilds the picture from compressed features, so very small details can blur. Lowering the strength to 0.7 or 0.8 keeps more of the original face.</p>
+      </details>
+      <details>
+        <summary>Which paintings make good styles?</summary>
+        <p>Paintings and sketches with clear brushstrokes, strong colors or repeating texture, such as Van Gogh, Picasso or Mondrian. Very plain images give a weak effect.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>StyleForge uses Adaptive Instance Normalization (Huang and Belongie, 2017) with a pretrained VGG-19 encoder. Built with PyTorch and Flask.</p>
+  </div>
+</footer>
+
+<div class="loading" id="loading" role="status" aria-live="polite">
+  <div class="loading-card">
+    <div class="ring" aria-hidden="true"></div>
+    <h2>Painting your photo</h2>
+    <p>This can take up to a minute on a computer without a graphics card. <span id="elapsed">0</span> seconds so far.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* before / after sliders */
+  function bindCompare(box) {
+    var range = box.querySelector('.cmp-range');
+    function set(v) { box.style.setProperty('--pos', v + '%'); }
+    range.addEventListener('input', function () { set(range.value); });
+    return { set: set, range: range };
+  }
+  var compares = Array.prototype.map.call(document.querySelectorAll('.compare'), bindCompare);
+
+  /* one reveal on load: the divider glides from the right edge to the middle of the hero demo */
+  var hero = compares[0];
+  if (hero && !reduceMotion && !document.getElementById('result')) {
+    var start = null, from = 96, to = 50, dur = 1300;
+    hero.set(from); hero.range.value = from;
+    var img = document.querySelector('#heroDemo .cmp-base');
+    var go = function () {
+      requestAnimationFrame(function step(t) {
+        if (start === null) start = t;
+        var p = Math.min((t - start) / dur, 1), e = 1 - Math.pow(1 - p, 3), v = from + (to - from) * e;
+        hero.set(v); hero.range.value = v;
+        if (p < 1) requestAnimationFrame(step);
+      });
+    };
+    if (img.complete) go(); else img.addEventListener('load', go);
+  }
+
+  /* image frames: preview, click, drag and drop */
+  function bindFrame(frame, input) {
+    function show(file) {
+      if (!file || file.type.indexOf('image/') !== 0) return;
+      frame.querySelector('.frame-img').src = URL.createObjectURL(file);
+      frame.classList.add('has-image');
+      frame.classList.remove('missing');
+      document.getElementById('formMsg').textContent = '';
+    }
+    input.addEventListener('change', function () { show(input.files[0]); });
+    ['dragenter', 'dragover'].forEach(function (n) {
+      frame.addEventListener(n, function (e) { e.preventDefault(); frame.classList.add('dragover'); });
+    });
+    ['dragleave', 'drop'].forEach(function (n) {
+      frame.addEventListener(n, function (e) { e.preventDefault(); frame.classList.remove('dragover'); });
+    });
+    frame.addEventListener('drop', function (e) {
+      if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; show(input.files[0]); }
+    });
+    return function setFile(file) {
+      var dt = new DataTransfer(); dt.items.add(file); input.files = dt.files; show(file);
+    };
+  }
+  var photoFrame = document.getElementById('photoFrame'), styleFrame = document.getElementById('styleFrame');
+  var photoInput = document.getElementById('photoInput'), styleInput = document.getElementById('styleInput');
+  var setPhoto = bindFrame(photoFrame, photoInput), setStyle = bindFrame(styleFrame, styleInput);
+
+  /* example buttons: fetch the example files and put them in the form */
+  Array.prototype.forEach.call(document.querySelectorAll('.use'), function (btn) {
+    btn.addEventListener('click', function () {
+      btn.disabled = true; var old = btn.textContent; btn.textContent = 'Loading...';
+      function load(url, name) {
+        return fetch(url).then(function (r) { return r.blob(); })
+          .then(function (b) { return new File([b], name, { type: b.type || 'image/jpeg' }); });
+      }
+      Promise.all([load(btn.dataset.photo, btn.dataset.photoName), load(btn.dataset.style, btn.dataset.styleName)])
+        .then(function (f) {
+          setPhoto(f[0]); setStyle(f[1]);
+          document.getElementById('studio').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
+        })
+        .catch(function () { document.getElementById('formMsg').textContent = 'Could not load the example. Upload your own images instead.'; })
+        .then(function () { btn.disabled = false; btn.textContent = old; });
+    });
+  });
+
+  /* strength slider */
+  var slider = document.getElementById('strength'), out = document.getElementById('strengthOut');
+  function paintSlider() {
+    out.textContent = parseFloat(slider.value).toFixed(1);
+    slider.style.setProperty('--fill', (slider.value * 100) + '%');
+  }
+  slider.addEventListener('input', paintSlider); paintSlider();
+
+  /* submit: check both images, then show the loading overlay */
+  var form = document.getElementById('uploadForm'), loading = document.getElementById('loading'), timer = null;
+  form.addEventListener('submit', function (e) {
+    var missing = [];
+    if (!photoFrame.classList.contains('has-image')) missing.push(photoFrame);
+    if (!styleFrame.classList.contains('has-image')) missing.push(styleFrame);
+    if (missing.length) {
+      e.preventDefault();
+      missing.forEach(function (f) { f.classList.add('missing'); });
+      document.getElementById('formMsg').textContent =
+        missing.length === 2 ? 'Choose a photo and a painting first.'
+        : (missing[0] === photoFrame ? 'Choose a photo first.' : 'Choose a painting for the style first.');
+      return;
+    }
+    loading.classList.add('on');
+    var s = 0; timer = setInterval(function () { document.getElementById('elapsed').textContent = ++s; }, 1000);
+  });
+  window.addEventListener('pageshow', function () { loading.classList.remove('on'); clearInterval(timer); });
+
+  /* after a result, jump to it */
+  var result = document.getElementById('result');
+  if (result) result.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
+})();
+</script>
+</body>
+</html>
